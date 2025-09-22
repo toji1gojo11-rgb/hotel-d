@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Gallery collection - Public read, Admin write only
+    match /gallery/{document} {
+      allow read: if true; // Public can view images
+      allow write: if request.auth != null
+                   && request.auth.token.email == "direction@hotel-downtown.com";
+    }
+    
+    // Rooms collection - Public read, Admin write only  
+    match /rooms/{document} {
+      allow read: if true; // Public can view rooms
+      allow write: if request.auth != null
+                   && (request.auth.token.email == "direction@hotel-downtown.com" || request.auth.token.email == "reservation@hotel-downtown.com");
+    }
+    
+    // Contact collection - Public write (for form submissions), Admin read
+    match /contact/{document} {
+      allow read: if request.auth != null
+                  && (request.auth.token.email == "direction@hotel-downtown.com" 
+                      || request.auth.token.email == "reservation@hotel-downtown.com");
+      allow create: if true; // Anyone can submit contact form
+      allow update, delete: if request.auth != null
+                             && request.auth.token.email == "direction@hotel-downtown.com";
+    }
+    
+    // Reservations collection - Admin access only
+    match /reservations/{document} {
+      allow read, write: if request.auth != null
+                         && (request.auth.token.email == "direction@hotel-downtown.com" 
+                             || request.auth.token.email == "reservation@hotel-downtown.com");
+    }
+    
+    // Default: Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
